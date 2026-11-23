@@ -73,20 +73,19 @@ object PdfExportManager {
             // Abaikan jika logo gagal dimuat
         }
 
-        // 2. Kop Surat Teks (Center / Ditengah Halaman)
+        // 2. Kop Surat Teks (Center / Ditengah Halaman & Full BOLD)
         paint.color = Color.BLACK
         paint.isAntiAlias = true
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         val pageCenterX = 297.5f
 
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        paint.textSize = 12f
+        paint.textSize = 12.5f
         drawCenteredText(canvas, "PEMERINTAH KABUPATEN BALANGAN", paint, pageCenterX, 66f)
 
-        paint.textSize = 11f
+        paint.textSize = 11.5f
         drawCenteredText(canvas, "BADAN PENGELOLA KEUANGAN, PENDAPATAN", paint, pageCenterX, 80f)
         drawCenteredText(canvas, "DAN ASET DAERAH", paint, pageCenterX, 94f)
 
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
         paint.textSize = 8.5f
         drawCenteredText(canvas, "Jl. A. Yani Km. 4,5, Paringin Selatan. Telp. 0526-2028360. Kodepos 71662", paint, pageCenterX, 107f)
 
