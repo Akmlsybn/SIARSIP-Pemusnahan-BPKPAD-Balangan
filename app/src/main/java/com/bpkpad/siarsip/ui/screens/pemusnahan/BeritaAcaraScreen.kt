@@ -135,8 +135,8 @@ fun BeritaAcaraScreen(
                     FloatingActionButton(
                         onClick = {
                             signatoriesList.clear()
-                            signatoriesList.add(PenandatanganInputState(role = "PENANGGUNG_JAWAB", jabatan = "Penanggung Jawab"))
-                            signatoriesList.add(PenandatanganInputState(role = "SAKSI_1", jabatan = "Saksi 1"))
+                            signatoriesList.add(PenandatanganInputState(role = "SAKSI_1", jabatan = ""))
+                            signatoriesList.add(PenandatanganInputState(role = "SAKSI_2", jabatan = ""))
                             nomorBa = ""
                             tanggalEksekusi = ""
                             keterangan = ""
@@ -418,20 +418,21 @@ fun BeritaAcaraScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Daftar Penandatangan:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextHead)
+                        Text("Daftar Saksi Pemusnahan:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextHead)
                         TextButton(
                             onClick = {
+                                val nextIdx = signatoriesList.size + 1
                                 signatoriesList.add(
                                     PenandatanganInputState(
-                                        role = "SAKSI_LAINNYA",
-                                        jabatan = "Saksi Kearsipan"
+                                        role = "SAKSI_$nextIdx",
+                                        jabatan = ""
                                     )
                                 )
                             }
                         ) {
                             Icon(Icons.Filled.Add, null, modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Tambah Row", fontSize = 11.sp)
+                            Text("Tambah Saksi", fontSize = 11.sp)
                         }
                     }
 
@@ -450,14 +451,8 @@ fun BeritaAcaraScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    val displayRole = when (sig.role) {
-                                        "PENANGGUNG_JAWAB" -> "Penanggung Jawab"
-                                        "SAKSI_1" -> "Saksi 1"
-                                        "SAKSI_2" -> "Saksi 2"
-                                        else -> "Saksi Lainnya"
-                                    }
-                                    Text("Urutan #${index + 1}: $displayRole", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GreenPrimary)
-                                    if (sig.role != "PENANGGUNG_JAWAB" && sig.role != "SAKSI_1") {
+                                    Text("Saksi #${index + 1}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GreenPrimary)
+                                    if (signatoriesList.size > 2) {
                                         IconButton(
                                             onClick = { signatoriesList.removeAt(index) },
                                             modifier = Modifier.size(20.dp)
@@ -472,7 +467,7 @@ fun BeritaAcaraScreen(
                                     onValueChange = { newNama ->
                                         signatoriesList[index] = sig.copy(nama = newNama)
                                     },
-                                    label = { Text("Nama Lengkap") },
+                                    label = { Text("Nama Lengkap Saksi") },
                                     singleLine = true,
                                     shape = RoundedCornerShape(6.dp),
                                     modifier = Modifier.fillMaxWidth(),
@@ -484,37 +479,12 @@ fun BeritaAcaraScreen(
                                     onValueChange = { newJab ->
                                         signatoriesList[index] = sig.copy(jabatan = newJab)
                                     },
-                                    label = { Text("Jabatan") },
+                                    label = { Text("Jabatan / Instansi") },
                                     singleLine = true,
                                     shape = RoundedCornerShape(6.dp),
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = textFieldColors
                                 )
-                                
-                                if (sig.role != "PENANGGUNG_JAWAB" && sig.role != "SAKSI_1") {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            RadioButton(
-                                                selected = sig.role == "SAKSI_2",
-                                                onClick = { signatoriesList[index] = sig.copy(role = "SAKSI_2", jabatan = "Saksi 2") },
-                                                colors = RadioButtonDefaults.colors(selectedColor = GreenPrimary, unselectedColor = TextHint)
-                                            )
-                                            Text("Saksi 2", fontSize = 11.sp, color = TextHead)
-                                        }
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
-                                            RadioButton(
-                                                selected = sig.role == "SAKSI_LAINNYA",
-                                                onClick = { signatoriesList[index] = sig.copy(role = "SAKSI_LAINNYA") },
-                                                colors = RadioButtonDefaults.colors(selectedColor = GreenPrimary, unselectedColor = TextHint)
-                                            )
-                                            Text("Saksi Lainnya", fontSize = 11.sp, color = TextHead)
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
@@ -609,6 +579,7 @@ fun BeritaAcaraScreen(
                 val isSubmitEnabled = nomorBa.isNotBlank() &&
                         tanggalEksekusi.isNotBlank() &&
                         selectedProposalId.isNotBlank() &&
+                        signatoriesList.size >= 2 &&
                         signatoriesList.all { it.nama.isNotBlank() && it.jabatan.isNotBlank() }
 
                 Button(
@@ -618,14 +589,14 @@ fun BeritaAcaraScreen(
                             Toast.makeText(context, nomorBaErr, Toast.LENGTH_SHORT).show()
                             return@Button
                         }
-                        val mappedSigs = signatoriesList.map {
+                        val mappedSigs = signatoriesList.mapIndexed { idx, it ->
                             Penandatangan(
                                 id = "",
                                 beritaAcaraId = "",
                                 nama = com.bpkpad.siarsip.core.utils.PemusnahanInputRules.sanitize(it.nama),
                                 jabatan = com.bpkpad.siarsip.core.utils.PemusnahanInputRules.sanitize(it.jabatan),
-                                role = it.role,
-                                urutan = 0
+                                role = "SAKSI_${idx + 1}",
+                                urutan = idx + 1
                             )
                         }
                         viewModel.createBeritaAcara(

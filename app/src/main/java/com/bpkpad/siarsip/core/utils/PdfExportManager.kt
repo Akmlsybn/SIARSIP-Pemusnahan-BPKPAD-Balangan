@@ -166,48 +166,60 @@ object PdfExportManager {
 
         val regularPaint = Paint(paint).apply {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            textSize = 9f
+            textSize = 8.5f
         }
 
         // Judul Tanda Tangan
         boldPaint.textSize = 10f
         drawCenteredText(canvas, "PIHAK YANG MELAKSANAKAN / MENYAKSIKAN PEMUSNAHAN:", boldPaint, 297.5f, 60f)
 
-        // Pisahkan saksi dan penanggung jawab
-        val penanggungJawab = ba.penandatangan.filter { it.role == "PENANGGUNG_JAWAB" }
-        val saksiSaksi = ba.penandatangan.filter { it.role != "PENANGGUNG_JAWAB" }
+        val signatories = ba.penandatangan
+        if (signatories.isEmpty()) return
 
-        // Kolom Kiri: Saksi-Saksi
-        var leftY = 100f
-        saksiSaksi.forEachIndexed { index, saksi ->
-            val roleLabel = when (saksi.role) {
-                "SAKSI_1" -> "Saksi I"
-                "SAKSI_2" -> "Saksi II"
-                else -> "Saksi Kearsipan"
+        val colWidth = 210f
+        var rowStartY = 100f
+
+        // Gambar saksi-saksi secara berpasangan (maksimal 2 kolom per baris)
+        for (i in signatories.indices step 2) {
+            val sig1 = signatories[i]
+            val sig2 = signatories.getOrNull(i + 1)
+
+            val roleLabel1 = "Saksi ${toRoman(i + 1)}"
+            val roleLabel2 = if (sig2 != null) "Saksi ${toRoman(i + 2)}" else null
+
+            // 1. Gambar Saksi Kolom Kiri (X = 170f)
+            boldPaint.textSize = 9.5f
+            val label1Width = boldPaint.measureText(roleLabel1)
+            canvas.drawText(roleLabel1, 170f - (label1Width / 2f), rowStartY, boldPaint)
+
+            var y1 = rowStartY + 14f
+            val jab1Height = drawCenteredMultiLineText(canvas, sig1.jabatan, regularPaint, 170f, y1, colWidth, lineSpacing = 11f)
+            y1 += maxOf(jab1Height, 14f) + 45f // Ruang tanda tangan
+
+            boldPaint.textSize = 9.5f
+            val name1Width = boldPaint.measureText(sig1.nama)
+            canvas.drawText(sig1.nama, 170f - (name1Width / 2f), y1, boldPaint)
+            canvas.drawLine(170f - (name1Width / 2f), y1 + 2f, 170f + (name1Width / 2f), y1 + 2f, regularPaint)
+
+            // 2. Gambar Saksi Kolom Kanan (X = 425f, jika ada)
+            var y2 = rowStartY
+            if (sig2 != null && roleLabel2 != null) {
+                boldPaint.textSize = 9.5f
+                val label2Width = boldPaint.measureText(roleLabel2)
+                canvas.drawText(roleLabel2, 425f - (label2Width / 2f), rowStartY, boldPaint)
+
+                y2 = rowStartY + 14f
+                val jab2Height = drawCenteredMultiLineText(canvas, sig2.jabatan, regularPaint, 425f, y2, colWidth, lineSpacing = 11f)
+                y2 += maxOf(jab2Height, 14f) + 45f // Ruang tanda tangan
+
+                boldPaint.textSize = 9.5f
+                val name2Width = boldPaint.measureText(sig2.nama)
+                canvas.drawText(sig2.nama, 425f - (name2Width / 2f), y2, boldPaint)
+                canvas.drawLine(425f - (name2Width / 2f), y2 + 2f, 425f + (name2Width / 2f), y2 + 2f, regularPaint)
             }
-            drawCenteredText(canvas, roleLabel, boldPaint, 170f, leftY)
-            leftY += 14f
-            drawCenteredText(canvas, saksi.jabatan, regularPaint, 170f, leftY)
-            leftY += 55f // Ruang tanda tangan
-            drawCenteredText(canvas, saksi.nama, boldPaint, 170f, leftY)
-            // Draw underline for name
-            val nameWidth = boldPaint.measureText(saksi.nama)
-            canvas.drawLine(170f - (nameWidth / 2f), leftY + 2f, 170f + (nameWidth / 2f), leftY + 2f, regularPaint)
-            leftY += 40f
-        }
 
-        // Kolom Kanan: Penanggung Jawab
-        var rightY = 100f
-        penanggungJawab.forEach { pj ->
-            drawCenteredText(canvas, "Pihak Penanggung Jawab,", boldPaint, 425f, rightY)
-            rightY += 14f
-            drawCenteredText(canvas, pj.jabatan, regularPaint, 425f, rightY)
-            rightY += 55f // Ruang tanda tangan
-            drawCenteredText(canvas, pj.nama, boldPaint, 425f, rightY)
-            // Draw underline for name
-            val nameWidth = boldPaint.measureText(pj.nama)
-            canvas.drawLine(425f - (nameWidth / 2f), rightY + 2f, 425f + (nameWidth / 2f), rightY + 2f, regularPaint)
-            rightY += 40f
+            // Pindah ke baris berikutnya dengan jarak aman
+            rowStartY = maxOf(y1, y2) + 35f
         }
     }
 
@@ -298,6 +310,58 @@ object PdfExportManager {
                 currentY += slotHeight + 20f
             }
         }
+    }
+
+    private fun toRoman(number: Int): String {
+        return when (number) {
+            1 -> "I"
+            2 -> "II"
+            3 -> "III"
+            4 -> "IV"
+            5 -> "V"
+            6 -> "VI"
+            7 -> "VII"
+            8 -> "VIII"
+            else -> number.toString()
+        }
+    }
+
+    private fun drawCenteredMultiLineText(
+        canvas: Canvas,
+        text: String,
+        paint: Paint,
+        centerX: Float,
+        topY: Float,
+        maxWidth: Float,
+        lineSpacing: Float = 11f
+    ): Float {
+        if (text.isBlank()) return 0f
+        val words = text.trim().split(Regex("\\s+"))
+        val lines = mutableListOf<String>()
+        var currentLine = StringBuilder()
+
+        for (word in words) {
+            val potentialLine = if (currentLine.isEmpty()) word else "${currentLine} $word"
+            if (paint.measureText(potentialLine) <= maxWidth) {
+                currentLine = StringBuilder(potentialLine)
+            } else {
+                if (currentLine.isNotEmpty()) {
+                    lines.add(currentLine.toString())
+                }
+                currentLine = StringBuilder(word)
+            }
+        }
+        if (currentLine.isNotEmpty()) {
+            lines.add(currentLine.toString())
+        }
+
+        var y = topY
+        for (line in lines) {
+            val lineWidth = paint.measureText(line)
+            canvas.drawText(line, centerX - (lineWidth / 2f), y, paint)
+            y += lineSpacing
+        }
+        return (lines.size * lineSpacing)
     }
 
     private fun drawCenteredText(canvas: Canvas, text: String, paint: Paint, centerX: Float, y: Float) {

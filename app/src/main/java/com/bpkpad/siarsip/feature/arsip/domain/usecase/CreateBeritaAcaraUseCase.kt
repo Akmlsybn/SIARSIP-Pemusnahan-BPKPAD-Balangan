@@ -27,11 +27,10 @@ class CreateBeritaAcaraUseCase @Inject constructor(
             if (nomorBa.isBlank()) return Result.failure(Exception("Nomor Berita Acara tidak boleh kosong"))
             if (tanggalEksekusi.isBlank()) return Result.failure(Exception("Tanggal eksekusi tidak boleh kosong"))
             
-            val hasPj = signatoriesInput.any { it.role == "PENANGGUNG_JAWAB" && it.nama.isNotBlank() }
-            val hasSaksi = signatoriesInput.any { it.role.startsWith("SAKSI") && it.nama.isNotBlank() }
-            
-            if (!hasPj) return Result.failure(Exception("Penanggung jawab wajib diisi"))
-            if (!hasSaksi) return Result.failure(Exception("Minimal harus ada satu saksi"))
+            val validSignatories = signatoriesInput.filter { it.nama.isNotBlank() }
+            if (validSignatories.size < 2) {
+                return Result.failure(Exception("Minimal harus ada dua orang saksi"))
+            }
  
             val proposal = repository.getProposalById(proposalId).first()
                 ?: return Result.failure(Exception("Proposal tidak ditemukan"))
@@ -44,18 +43,19 @@ class CreateBeritaAcaraUseCase @Inject constructor(
             val beritaAcaraId = UUID.randomUUID().toString()
             
             // Map signatories to have correct beritaAcaraId and urutan
-            val mappedSignatories = signatoriesInput.filter { it.nama.isNotBlank() }.mapIndexed { index, sig ->
+            val mappedSignatories = validSignatories.mapIndexed { index, sig ->
                 sig.copy(
                     id = sig.id.ifBlank { UUID.randomUUID().toString() },
                     beritaAcaraId = beritaAcaraId,
+                    role = "SAKSI_${index + 1}",
                     urutan = index + 1
                 )
             }
             
             // Extract top compatibility fields
-            val pjNama = mappedSignatories.find { it.role == "PENANGGUNG_JAWAB" }?.nama ?: ""
-            val saksi1Nama = mappedSignatories.filter { it.role.startsWith("SAKSI") }.getOrNull(0)?.nama ?: ""
-            val saksi2Nama = mappedSignatories.filter { it.role.startsWith("SAKSI") }.getOrNull(1)?.nama
+            val pjNama = mappedSignatories.getOrNull(0)?.nama ?: ""
+            val saksi1Nama = mappedSignatories.getOrNull(1)?.nama ?: ""
+            val saksi2Nama = mappedSignatories.getOrNull(2)?.nama
  
             // Fetch attached archives
             val archives = repository.getArchivesByProposal(proposalId).first()

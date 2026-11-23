@@ -22,6 +22,8 @@ class GetBeritaAcaraByIdUseCase @Inject constructor(
 
             val proposalId = ba.archives.firstOrNull()?.proposalId
             val proposal = proposals.firstOrNull { it.id == proposalId }
+                ?: proposals.firstOrNull { it.status == "DISPOSED" }
+                ?: proposals.firstOrNull()
 
             val instant = Instant.ofEpochMilli(ba.createdAt)
             val localDate = instant.atZone(ZoneId.systemDefault()).toLocalDate()
@@ -34,6 +36,43 @@ class GetBeritaAcaraByIdUseCase @Inject constructor(
             val year = localDate.year.toString()
             val tanggalShort = "$day\n$monthShort\n$year"
 
+            val safeSignatories = if (ba.signatories.isNotEmpty()) {
+                ba.signatories
+            } else {
+                listOfNotNull(
+                    ba.saksi1.takeIf { it.isNotBlank() }?.let {
+                        com.bpkpad.siarsip.feature.arsip.domain.model.Penandatangan(
+                            id = "sig-1",
+                            beritaAcaraId = ba.id,
+                            nama = it,
+                            jabatan = "Saksi",
+                            role = "SAKSI_1",
+                            urutan = 1
+                        )
+                    },
+                    ba.penanggungJawab.takeIf { it.isNotBlank() }?.let {
+                        com.bpkpad.siarsip.feature.arsip.domain.model.Penandatangan(
+                            id = "sig-2",
+                            beritaAcaraId = ba.id,
+                            nama = it,
+                            jabatan = "Saksi",
+                            role = "SAKSI_2",
+                            urutan = 2
+                        )
+                    },
+                    ba.saksi2?.takeIf { it.isNotBlank() }?.let {
+                        com.bpkpad.siarsip.feature.arsip.domain.model.Penandatangan(
+                            id = "sig-3",
+                            beritaAcaraId = ba.id,
+                            nama = it,
+                            jabatan = "Saksi",
+                            role = "SAKSI_3",
+                            urutan = 3
+                        )
+                    }
+                )
+            }
+
             BeritaAcaraItem(
                 id = ba.id,
                 nomor = ba.nomorBa,
@@ -43,10 +82,10 @@ class GetBeritaAcaraByIdUseCase @Inject constructor(
                 tanggalShort = tanggalShort,
                 lokasi = ba.keterangan?.takeIf { it.isNotBlank() } ?: "Kantor BPKPAD Balangan",
                 metode = ba.metode,
-                jumlahArsip = ba.archives.size,
+                jumlahArsip = if (ba.archives.isNotEmpty()) ba.archives.size else (proposal?.archives?.size ?: 0),
                 sumber = proposal?.sumberModul ?: "-",
                 tahun = year,
-                penandatangan = ba.signatories,
+                penandatangan = safeSignatories,
                 suratPertimbanganNomor = proposal?.suratPertimbanganNomor,
                 suratPertimbanganPerihal = proposal?.suratPertimbanganPerihal,
                 jenisPersetujuanAkhir = proposal?.jenisPersetujuanAkhir,

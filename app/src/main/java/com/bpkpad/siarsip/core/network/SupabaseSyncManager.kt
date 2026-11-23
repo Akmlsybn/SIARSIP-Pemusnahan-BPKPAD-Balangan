@@ -48,7 +48,12 @@ data class SupabaseProposalDto(
     @SerialName("sumber_modul") val sumberModul: String,
     val perihal: String,
     val status: String = "PROPOSED",
-    @SerialName("created_at") val createdAt: Long = System.currentTimeMillis()
+    @SerialName("created_at") val createdAt: Long = System.currentTimeMillis(),
+    @SerialName("surat_pertimbangan_nomor") val suratPertimbanganNomor: String? = null,
+    @SerialName("surat_pertimbangan_perihal") val suratPertimbanganPerihal: String? = null,
+    @SerialName("jenis_persetujuan_akhir") val jenisPersetujuanAkhir: String? = null,
+    @SerialName("nomor_persetujuan_akhir") val nomorPersetujuanAkhir: String? = null,
+    @SerialName("perihal_persetujuan_akhir") val perihalPersetujuanAkhir: String? = null
 )
 
 @Serializable
@@ -295,7 +300,12 @@ class SupabaseSyncManager @Inject constructor(
                         sumberModul = dto.sumberModul,
                         perihal = dto.perihal,
                         status = dto.status,
-                        createdAt = dto.createdAt
+                        createdAt = dto.createdAt,
+                        suratPertimbanganNomor = dto.suratPertimbanganNomor,
+                        suratPertimbanganPerihal = dto.suratPertimbanganPerihal,
+                        jenisPersetujuanAkhir = dto.jenisPersetujuanAkhir,
+                        nomorPersetujuanAkhir = dto.nomorPersetujuanAkhir,
+                        perihalPersetujuanAkhir = dto.perihalPersetujuanAkhir
                     )
                 }
                 proposalDao.insertProposals(entities)
@@ -343,7 +353,12 @@ class SupabaseSyncManager @Inject constructor(
                 sumberModul = proposal.sumberModul,
                 perihal = proposal.perihal,
                 status = proposal.status,
-                createdAt = proposal.createdAt
+                createdAt = proposal.createdAt,
+                suratPertimbanganNomor = proposal.suratPertimbanganNomor,
+                suratPertimbanganPerihal = proposal.suratPertimbanganPerihal,
+                jenisPersetujuanAkhir = proposal.jenisPersetujuanAkhir,
+                nomorPersetujuanAkhir = proposal.nomorPersetujuanAkhir,
+                perihalPersetujuanAkhir = proposal.perihalPersetujuanAkhir
             )
             supabase.from("proposals").insert(dto)
         } catch (e: Exception) {

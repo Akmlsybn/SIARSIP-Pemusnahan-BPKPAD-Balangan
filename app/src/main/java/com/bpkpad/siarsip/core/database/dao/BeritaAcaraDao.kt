@@ -26,10 +26,10 @@ interface BeritaAcaraDao {
     @Query("SELECT * FROM berita_acara WHERE id = :id")
     fun getBeritaAcaraWithRelationsById(id: String): Flow<BeritaAcaraWithRelations?>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertBeritaAcara(beritaAcara: BeritaAcaraEntity)
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertBeritaAcaraList(list: List<BeritaAcaraEntity>)
 }
 

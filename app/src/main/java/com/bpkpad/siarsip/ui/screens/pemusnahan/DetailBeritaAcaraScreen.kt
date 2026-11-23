@@ -173,7 +173,7 @@ fun DetailBeritaAcaraScreen(
                     item {
                         DetailSectionHeader(
                             icon  = Icons.Filled.Groups,
-                            title = "Penandatangan",
+                            title = "Saksi Pemusnahan",
                             badge = "${ba.penandatangan.size} orang"
                         )
                         Spacer(Modifier.height(8.dp))
@@ -727,7 +727,14 @@ private fun PenandatanganDetailRow(
                     .background(GreenPrimary, RoundedCornerShape(9999.dp))
                     .padding(horizontal = 9.dp, vertical = 4.dp)
             ) {
-                Text(p.role,
+                val displayRole = if (p.role.startsWith("SAKSI_")) {
+                    "Saksi ${p.role.removePrefix("SAKSI_")}"
+                } else if (p.role.startsWith("SAKSI")) {
+                    "Saksi"
+                } else {
+                    "Saksi $number"
+                }
+                Text(displayRole,
                     fontSize   = 10.sp,
                     fontWeight = FontWeight.Bold,
                     color      = Color.White)
