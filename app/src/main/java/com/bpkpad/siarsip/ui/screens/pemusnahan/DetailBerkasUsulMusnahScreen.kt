@@ -96,6 +96,7 @@ fun DetailBerkasUsulMusnahScreen(
 
     var expandedItemId by remember { mutableStateOf<String?>(null) }
     var isEditMode by remember { mutableStateOf(false) }
+    var currentPage by remember { mutableIntStateOf(1) }
 
     LaunchedEffect(removeState) {
         if (removeState is ResultState.Error) {
@@ -148,6 +149,15 @@ fun DetailBerkasUsulMusnahScreen(
                         arsipList = proposal.archives
                     )
                 }
+
+                // Pagination per 25 items
+                val pageSize = 25
+                val totalItems = berkasDetail.arsipList.size
+                val totalPages = maxOf(1, (totalItems + pageSize - 1) / pageSize)
+                val safeCurrentPage = currentPage.coerceIn(1, totalPages)
+                val startIndex = (safeCurrentPage - 1) * pageSize
+                val endIndex = minOf(startIndex + pageSize, totalItems)
+                val pageItems = if (totalItems > 0) berkasDetail.arsipList.subList(startIndex, endIndex) else emptyList()
 
                 // Turn off edit mode if status changes away from PROPOSED
                 if (proposal.status != "PROPOSED") {
@@ -256,11 +266,12 @@ fun DetailBerkasUsulMusnahScreen(
                                             Text("Belum ada arsip di dalam usulan ini", color = TextHint, fontSize = 13.sp)
                                         }
                                     } else {
-                                        berkasDetail.arsipList.forEachIndexed { index, item ->
+                                        pageItems.forEachIndexed { pageIdx, item ->
+                                            val actualNumber = startIndex + pageIdx + 1
                                             val isExpanded = expandedItemId == item.id
-                                            val isLast     = index == berkasDetail.arsipList.lastIndex
+                                            val isLast     = pageIdx == pageItems.lastIndex
                                             DetailArsipRow(
-                                                number     = index + 1,
+                                                number     = actualNumber,
                                                 item       = item,
                                                 isExpanded = isExpanded,
                                                 isLast     = isLast,
@@ -272,6 +283,97 @@ fun DetailBerkasUsulMusnahScreen(
                                                     viewModel.removeArchive(proposalId = proposal.id, archiveId = item.id)
                                                 }
                                             )
+                                        }
+
+                                        // Kontrol Paginasi (per 25 arsip)
+                                        if (totalPages > 1) {
+                                            HorizontalDivider(thickness = 0.5.dp, color = BorderGray)
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = "Menampilkan ${startIndex + 1}–$endIndex dari $totalItems arsip",
+                                                    fontSize = 11.sp,
+                                                    color = TextHint,
+                                                    fontWeight = FontWeight.Medium
+                                                )
+
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    // Tombol Sebelumnya (<)
+                                                    IconButton(
+                                                        onClick = {
+                                                            if (safeCurrentPage > 1) {
+                                                                currentPage = safeCurrentPage - 1
+                                                                expandedItemId = null
+                                                            }
+                                                        },
+                                                        enabled = safeCurrentPage > 1,
+                                                        modifier = Modifier
+                                                            .size(32.dp)
+                                                            .background(
+                                                                if (safeCurrentPage > 1) GreenLight else CardWhite,
+                                                                RoundedCornerShape(8.dp)
+                                                            )
+                                                            .border(
+                                                                1.dp,
+                                                                if (safeCurrentPage > 1) GreenMid else BorderGray,
+                                                                RoundedCornerShape(8.dp)
+                                                            )
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Filled.ChevronLeft,
+                                                            contentDescription = "Halaman Sebelumnya",
+                                                            tint = if (safeCurrentPage > 1) GreenPrimary else TextHint,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+
+                                                    // Teks Halaman
+                                                    Text(
+                                                        text = "$safeCurrentPage / $totalPages",
+                                                        fontSize = 12.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = TextHead,
+                                                        modifier = Modifier.padding(horizontal = 4.dp)
+                                                    )
+
+                                                    // Tombol Berikutnya (>)
+                                                    IconButton(
+                                                        onClick = {
+                                                            if (safeCurrentPage < totalPages) {
+                                                                currentPage = safeCurrentPage + 1
+                                                                expandedItemId = null
+                                                            }
+                                                        },
+                                                        enabled = safeCurrentPage < totalPages,
+                                                        modifier = Modifier
+                                                            .size(32.dp)
+                                                            .background(
+                                                                if (safeCurrentPage < totalPages) GreenLight else CardWhite,
+                                                                RoundedCornerShape(8.dp)
+                                                            )
+                                                            .border(
+                                                                1.dp,
+                                                                if (safeCurrentPage < totalPages) GreenMid else BorderGray,
+                                                                RoundedCornerShape(8.dp)
+                                                            )
+                                                    ) {
+                                                        Icon(
+                                                            Icons.Filled.ChevronRight,
+                                                            contentDescription = "Halaman Berikutnya",
+                                                            tint = if (safeCurrentPage < totalPages) GreenPrimary else TextHint,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
