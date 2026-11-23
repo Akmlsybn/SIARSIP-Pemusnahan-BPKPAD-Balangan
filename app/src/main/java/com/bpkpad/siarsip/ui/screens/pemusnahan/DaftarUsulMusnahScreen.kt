@@ -22,6 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -891,16 +892,30 @@ private fun DetailPanel(
         Spacer(Modifier.height(12.dp))
 
         // Daftar Arsip
-        Text(
-            "DAFTAR ARSIP DI DALAM BERKAS",
-            fontSize      = 9.sp,
-            fontWeight    = FontWeight.Bold,
-            color         = TextHint,
-            letterSpacing = 0.7.sp,
-            modifier      = Modifier.padding(bottom = 6.dp)
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "DAFTAR ARSIP DI DALAM BERKAS",
+                fontSize      = 9.sp,
+                fontWeight    = FontWeight.Bold,
+                color         = TextHint,
+                letterSpacing = 0.7.sp
+            )
+            Text(
+                "${item.archives.size} Arsip",
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = GreenPrimary
+            )
+        }
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            item.archives.forEach { archive ->
+            val previewArchives = item.archives.take(3)
+            previewArchives.forEach { archive ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -916,6 +931,38 @@ private fun DetailPanel(
                     }
                     Spacer(Modifier.width(8.dp))
                     Text(archive.tahun, fontSize = 10.sp, color = TextHint)
+                }
+            }
+
+            if (item.archives.size > 3) {
+                val remaining = item.archives.size - 3
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(GreenLight)
+                        .border(1.dp, GreenMid, RoundedCornerShape(8.dp))
+                        .clickable { onDetailClick(item.nomorBerkas) }
+                        .padding(vertical = 9.dp, horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Info,
+                            contentDescription = null,
+                            tint = GreenPrimary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "+$remaining arsip lainnya (Buka 'Detail Berkas' untuk melihat lengkap)",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = GreenPrimary
+                        )
+                    }
                 }
             }
         }

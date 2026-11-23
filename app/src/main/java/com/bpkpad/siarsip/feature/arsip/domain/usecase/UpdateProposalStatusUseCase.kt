@@ -63,25 +63,6 @@ class UpdateProposalStatusUseCase @Inject constructor(
                 )
             )
 
-            // Log for each archive in the proposal
-            val archives = repository.getArchivesByProposal(proposalId).first()
-            for (archive in archives) {
-                auditLogs.add(
-                    AuditLog(
-                        id = UUID.randomUUID().toString(),
-                        action = "ARCHIVE_STATUS_TRANSITION",
-                        actorId = actorId,
-                        archiveId = archive.id,
-                        proposalId = proposalId,
-                        beritaAcaraId = null,
-                        previousStatus = currentStatus,
-                        newStatus = newStatus,
-                        notes = "Mengubah status arsip menjadi $newStatus (melalui berkas ${proposal.nomorBerkas})",
-                        timestamp = System.currentTimeMillis()
-                    )
-                )
-            }
-
             // Update status and insert logs in repository transaction
             repository.updateProposalStatus(
                 proposalId = proposalId,

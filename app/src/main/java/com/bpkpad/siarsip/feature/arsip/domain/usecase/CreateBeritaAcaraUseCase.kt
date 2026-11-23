@@ -101,7 +101,7 @@ class CreateBeritaAcaraUseCase @Inject constructor(
                 )
             )
 
-            // Log proposal transition to DISPOSED
+            // Log proposal transition to DISPOSED (satu aktivitas ringkas untuk seluruh arsip)
             repository.insertAuditLog(
                 AuditLog(
                     id = UUID.randomUUID().toString(),
@@ -112,29 +112,10 @@ class CreateBeritaAcaraUseCase @Inject constructor(
                     beritaAcaraId = beritaAcaraId,
                     previousStatus = "APPROVED",
                     newStatus = "DISPOSED",
-                    notes = "Proposal dimusnahkan secara fisik melalui Berita Acara $nomorBa",
+                    notes = "Seluruh dokumen fisik (${archives.size} berkas) berhasil dimusnahkan melalui Berita Acara $nomorBa",
                     timestamp = System.currentTimeMillis()
                 )
             )
-
-            // Log status transitions for each archive
-            val timestampStr = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.US).format(Date())
-            for (archive in archives) {
-                repository.insertAuditLog(
-                    AuditLog(
-                        id = UUID.randomUUID().toString(),
-                        action = "ARCHIVE_DISPOSED",
-                        actorId = actorId,
-                        archiveId = archive.id,
-                        proposalId = proposalId,
-                        beritaAcaraId = beritaAcaraId,
-                        previousStatus = "APPROVED",
-                        newStatus = "DISPOSED",
-                        notes = "Arsip dimusnahkan secara fisik pada $timestampStr",
-                        timestamp = System.currentTimeMillis()
-                    )
-                )
-            }
 
             Result.success(Unit)
         } catch (e: Exception) {

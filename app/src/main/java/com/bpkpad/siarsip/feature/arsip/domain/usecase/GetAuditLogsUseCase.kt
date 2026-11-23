@@ -26,7 +26,13 @@ class GetAuditLogsUseCase @Inject constructor(
             val timeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale("id", "ID"))
             val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("id", "ID"))
 
-            auditLogs.map { log ->
+            val filteredLogs = auditLogs.filter { log ->
+                log.action != "ARCHIVE_DISPOSED" &&
+                log.action != "ARCHIVE_PROPOSED" &&
+                log.action != "ARCHIVE_STATUS_TRANSITION"
+            }
+
+            filteredLogs.map { log ->
                 val instant = Instant.ofEpochMilli(log.timestamp)
                 val zoneId = ZoneId.systemDefault()
                 val logDate = instant.atZone(zoneId).toLocalDate()

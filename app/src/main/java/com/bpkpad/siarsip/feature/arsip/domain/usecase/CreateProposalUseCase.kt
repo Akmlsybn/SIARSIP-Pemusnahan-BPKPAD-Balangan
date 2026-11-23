@@ -64,24 +64,6 @@ class CreateProposalUseCase @Inject constructor(
                 )
             )
 
-            // Log status transitions for each archive
-            for (archiveId in archiveIds) {
-                auditLogs.add(
-                    AuditLog(
-                        id = UUID.randomUUID().toString(),
-                        action = "ARCHIVE_PROPOSED",
-                        actorId = actorId,
-                        archiveId = archiveId,
-                        proposalId = proposalId,
-                        beritaAcaraId = null,
-                        previousStatus = "AVAILABLE",
-                        newStatus = "PROPOSED",
-                        notes = "Arsip dimasukkan ke berkas usul musnah $nomorBerkas",
-                        timestamp = System.currentTimeMillis()
-                    )
-                )
-            }
-
             // Insert proposal and update archives with logs in one transaction
             repository.insertProposal(proposal, archiveIds, auditLogs)
 
