@@ -61,10 +61,10 @@ object PdfExportManager {
             val logoBitmap = BitmapFactory.decodeResource(context.resources, R.drawable.logo_balangan)
                 ?: BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher)
             if (logoBitmap != null) {
-                val logoWidth = 44f
+                val logoWidth = 46f
                 val logoHeight = (logoBitmap.height.toFloat() / logoBitmap.width.toFloat()) * logoWidth
                 val logoX = 54f
-                val logoY = 54f
+                val logoY = 52f
                 val srcRect = Rect(0, 0, logoBitmap.width, logoBitmap.height)
                 val destRect = RectF(logoX, logoY, logoX + logoWidth, logoY + logoHeight)
                 canvas.drawBitmap(logoBitmap, srcRect, destRect, paint)
@@ -73,28 +73,29 @@ object PdfExportManager {
             // Abaikan jika logo gagal dimuat
         }
 
-        // 2. Kop Surat Teks
+        // 2. Kop Surat Teks (Center / Ditengah Halaman)
         paint.color = Color.BLACK
         paint.isAntiAlias = true
+        val pageCenterX = 297.5f
 
         paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         paint.textSize = 12f
-        canvas.drawText("PEMERINTAH KABUPATEN BALANGAN", 114f, 68f, paint)
+        drawCenteredText(canvas, "PEMERINTAH KABUPATEN BALANGAN", paint, pageCenterX, 66f)
 
-        paint.textSize = 10f
-        canvas.drawText("BADAN PENGELOLA KEUANGAN, PENDAPATAN", 114f, 82f, paint)
-        canvas.drawText("DAN ASET DAERAH", 114f, 94f, paint)
+        paint.textSize = 11f
+        drawCenteredText(canvas, "BADAN PENGELOLA KEUANGAN, PENDAPATAN", paint, pageCenterX, 80f)
+        drawCenteredText(canvas, "DAN ASET DAERAH", paint, pageCenterX, 94f)
 
-        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
-        paint.textSize = 8f
-        canvas.drawText("Alamat: Jl. A. Yani No. 1 Paringin, Kode Pos 71612", 114f, 106f, paint)
+        paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+        paint.textSize = 8.5f
+        drawCenteredText(canvas, "Jl. A. Yani Km. 4,5, Paringin Selatan. Telp. 0526-2028360. Kodepos 71662", paint, pageCenterX, 107f)
 
-        // Garis Pembatas Kop Surat
+        // Garis Pembatas Kop Surat (Garis Ganda Tebal & Tipis)
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 2f
         canvas.drawLine(54f, 116f, 541f, 116f, paint)
         paint.strokeWidth = 0.5f
-        canvas.drawLine(54f, 120f, 541f, 120f, paint)
+        canvas.drawLine(54f, 119f, 541f, 119f, paint)
 
         // 3. Judul Berita Acara
         paint.style = Paint.Style.FILL
