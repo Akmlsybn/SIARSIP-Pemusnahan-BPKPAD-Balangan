@@ -135,8 +135,9 @@ fun BeritaAcaraScreen(
                     FloatingActionButton(
                         onClick = {
                             signatoriesList.clear()
-                            signatoriesList.add(PenandatanganInputState(role = "SAKSI_1", jabatan = ""))
-                            signatoriesList.add(PenandatanganInputState(role = "SAKSI_2", jabatan = ""))
+                            signatoriesList.add(PenandatanganInputState(role = "PENANGGUNG_JAWAB", jabatan = "a.n Kepala Badan Pengelolaan Keuangan, Pendapatan dan Aset Daerah Kab. Balangan, Sekretaris"))
+                            signatoriesList.add(PenandatanganInputState(role = "SAKSI_1", jabatan = "Inspektorat Kabupaten Balangan"))
+                            signatoriesList.add(PenandatanganInputState(role = "SAKSI_2", jabatan = "Bagian Hukum Setda Balangan"))
                             nomorBa = ""
                             tanggalEksekusi = ""
                             keterangan = ""
@@ -418,14 +419,18 @@ fun BeritaAcaraScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Daftar Saksi Pemusnahan:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextHead)
+                        Text("Daftar Penandatangan & Saksi:", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextHead)
                         TextButton(
                             onClick = {
-                                val nextIdx = signatoriesList.size + 1
+                                val currentSaksiCount = signatoriesList.count { it.role != "PENANGGUNG_JAWAB" }
+                                val nextIdx = currentSaksiCount + 1
+                                val defaultJabatan = if (nextIdx == 3) {
+                                    "Kepala Sub Bagian Umum dan Kepegawaian Badan Pengelolaan Keuangan, Pendapatan dan Aset Daerah Kabupaten Balangan"
+                                } else ""
                                 signatoriesList.add(
                                     PenandatanganInputState(
                                         role = "SAKSI_$nextIdx",
-                                        jabatan = ""
+                                        jabatan = defaultJabatan
                                     )
                                 )
                             }
@@ -437,6 +442,10 @@ fun BeritaAcaraScreen(
                     }
 
                     signatoriesList.forEachIndexed { index, sig ->
+                        val isPj = sig.role == "PENANGGUNG_JAWAB"
+                        val saksiCount = signatoriesList.count { it.role != "PENANGGUNG_JAWAB" }
+                        val saksiNumber = if (isPj) 0 else signatoriesList.take(index).count { it.role != "PENANGGUNG_JAWAB" } + 1
+
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = BgDashboard),
@@ -451,8 +460,9 @@ fun BeritaAcaraScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("Saksi #${index + 1}", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GreenPrimary)
-                                    if (signatoriesList.size > 2) {
+                                    val headerTitle = if (isPj) "Penandatangan BPKPAD (Kanan Dokumen)" else "Saksi #$saksiNumber (Kiri Dokumen)"
+                                    Text(headerTitle, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = GreenPrimary)
+                                    if (!isPj && saksiCount > 2) {
                                         IconButton(
                                             onClick = { signatoriesList.removeAt(index) },
                                             modifier = Modifier.size(20.dp)
@@ -467,7 +477,7 @@ fun BeritaAcaraScreen(
                                     onValueChange = { newNama ->
                                         signatoriesList[index] = sig.copy(nama = newNama)
                                     },
-                                    label = { Text("Nama Lengkap Saksi") },
+                                    label = { Text(if (isPj) "Nama Lengkap Pejabat" else "Nama Lengkap Saksi") },
                                     singleLine = true,
                                     shape = RoundedCornerShape(6.dp),
                                     modifier = Modifier.fillMaxWidth(),
@@ -479,7 +489,7 @@ fun BeritaAcaraScreen(
                                     onValueChange = { newJab ->
                                         signatoriesList[index] = sig.copy(jabatan = newJab)
                                     },
-                                    label = { Text("Jabatan / Instansi") },
+                                    label = { Text(if (isPj) "Jabatan Pejabat (Kanan)" else "Jabatan / Instansi Saksi (Kiri)") },
                                     singleLine = true,
                                     shape = RoundedCornerShape(6.dp),
                                     modifier = Modifier.fillMaxWidth(),
@@ -576,11 +586,16 @@ fun BeritaAcaraScreen(
                 }
             },
             confirmButton = {
+                val pj = signatoriesList.firstOrNull { it.role == "PENANGGUNG_JAWAB" }
+                val saksiItems = signatoriesList.filter { it.role != "PENANGGUNG_JAWAB" }
+                val isPjValid = pj == null || (pj.nama.isBlank() && pj.jabatan.isBlank()) || (pj.nama.isNotBlank() && pj.jabatan.isNotBlank())
+                val isSaksiValid = saksiItems.size >= 2 && saksiItems.all { it.nama.isNotBlank() && it.jabatan.isNotBlank() }
+
                 val isSubmitEnabled = nomorBa.isNotBlank() &&
                         tanggalEksekusi.isNotBlank() &&
                         selectedProposalId.isNotBlank() &&
-                        signatoriesList.size >= 2 &&
-                        signatoriesList.all { it.nama.isNotBlank() && it.jabatan.isNotBlank() }
+                        isPjValid &&
+                        isSaksiValid
 
                 Button(
                     onClick = {
@@ -589,16 +604,18 @@ fun BeritaAcaraScreen(
                             Toast.makeText(context, nomorBaErr, Toast.LENGTH_SHORT).show()
                             return@Button
                         }
-                        val mappedSigs = signatoriesList.mapIndexed { idx, it ->
-                            Penandatangan(
-                                id = "",
-                                beritaAcaraId = "",
-                                nama = com.bpkpad.siarsip.core.utils.PemusnahanInputRules.sanitize(it.nama),
-                                jabatan = com.bpkpad.siarsip.core.utils.PemusnahanInputRules.sanitize(it.jabatan),
-                                role = "SAKSI_${idx + 1}",
-                                urutan = idx + 1
-                            )
-                        }
+                        val mappedSigs = signatoriesList
+                            .filter { it.nama.isNotBlank() }
+                            .mapIndexed { idx, it ->
+                                Penandatangan(
+                                    id = "",
+                                    beritaAcaraId = "",
+                                    nama = com.bpkpad.siarsip.core.utils.PemusnahanInputRules.sanitize(it.nama),
+                                    jabatan = com.bpkpad.siarsip.core.utils.PemusnahanInputRules.sanitize(it.jabatan),
+                                    role = it.role,
+                                    urutan = idx + 1
+                                )
+                            }
                         viewModel.createBeritaAcara(
                             nomorBa = com.bpkpad.siarsip.core.utils.PemusnahanInputRules.sanitize(nomorBa),
                             tanggalEksekusi = tanggalEksekusi,

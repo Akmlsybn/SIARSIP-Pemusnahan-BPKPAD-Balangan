@@ -28,7 +28,8 @@ class CreateBeritaAcaraUseCase @Inject constructor(
             if (tanggalEksekusi.isBlank()) return Result.failure(Exception("Tanggal eksekusi tidak boleh kosong"))
             
             val validSignatories = signatoriesInput.filter { it.nama.isNotBlank() }
-            if (validSignatories.size < 2) {
+            val saksiOnly = validSignatories.filter { it.role != "PENANGGUNG_JAWAB" && it.role != "PEJABAT" }
+            if (saksiOnly.size < 2 && validSignatories.size < 2) {
                 return Result.failure(Exception("Minimal harus ada dua orang saksi"))
             }
  
@@ -47,15 +48,17 @@ class CreateBeritaAcaraUseCase @Inject constructor(
                 sig.copy(
                     id = sig.id.ifBlank { UUID.randomUUID().toString() },
                     beritaAcaraId = beritaAcaraId,
-                    role = "SAKSI_${index + 1}",
+                    role = sig.role.ifBlank { "SAKSI_${index + 1}" },
                     urutan = index + 1
                 )
             }
             
             // Extract top compatibility fields
-            val pjNama = mappedSignatories.getOrNull(0)?.nama ?: ""
-            val saksi1Nama = mappedSignatories.getOrNull(1)?.nama ?: ""
-            val saksi2Nama = mappedSignatories.getOrNull(2)?.nama
+            val pj = mappedSignatories.firstOrNull { it.role == "PENANGGUNG_JAWAB" || it.role == "PEJABAT" }
+            val remainingSaksi = mappedSignatories.filter { it != pj }
+            val pjNama = pj?.nama ?: ""
+            val saksi1Nama = remainingSaksi.getOrNull(0)?.nama ?: ""
+            val saksi2Nama = remainingSaksi.getOrNull(1)?.nama
  
             // Fetch attached archives
             val archives = repository.getArchivesByProposal(proposalId).first()

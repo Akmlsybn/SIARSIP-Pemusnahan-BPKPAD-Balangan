@@ -166,60 +166,83 @@ object PdfExportManager {
 
         val regularPaint = Paint(paint).apply {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
-            textSize = 8.5f
+            textSize = 9f
         }
-
-        // Judul Tanda Tangan
-        boldPaint.textSize = 10f
-        drawCenteredText(canvas, "PIHAK YANG MELAKSANAKAN / MENYAKSIKAN PEMUSNAHAN:", boldPaint, 297.5f, 60f)
 
         val signatories = ba.penandatangan
         if (signatories.isEmpty()) return
 
-        val colWidth = 210f
-        var rowStartY = 100f
+        // Pisahkan pihak Pejabat BPKPAD (kanan) dan Saksi-Saksi (kiri)
+        val pejabat = signatories.firstOrNull { it.role == "PENANGGUNG_JAWAB" || it.role == "PEJABAT" }
+        val saksiList = signatories.filter { it != pejabat }
 
-        // Gambar saksi-saksi secara berpasangan (maksimal 2 kolom per baris)
-        for (i in signatories.indices step 2) {
-            val sig1 = signatories[i]
-            val sig2 = signatories.getOrNull(i + 1)
+        val startY = 80f
 
-            val roleLabel1 = "Saksi ${toRoman(i + 1)}"
-            val roleLabel2 = if (sig2 != null) "Saksi ${toRoman(i + 2)}" else null
+        // ── 1. KOLOM KANAN: Tanggal & Pejabat BPKPAD (jika ada) ──
+        val rightCenterX = 430f
+        val rightMaxWidth = 205f
 
-            // 1. Gambar Saksi Kolom Kiri (X = 170f)
+        val dateText = "Paringin, ${ba.tanggal}"
+        regularPaint.textSize = 9.5f
+        val dateWidth = regularPaint.measureText(dateText)
+        canvas.drawText(dateText, rightCenterX - (dateWidth / 2f), startY, regularPaint)
+
+        var rightY = startY + 16f
+        if (pejabat != null && pejabat.nama.isNotBlank()) {
+            regularPaint.textSize = 9f
+            val jabHeight = drawCenteredMultiLineText(
+                canvas = canvas,
+                text = pejabat.jabatan,
+                paint = regularPaint,
+                centerX = rightCenterX,
+                topY = rightY,
+                maxWidth = rightMaxWidth,
+                lineSpacing = 11.5f
+            )
+            rightY += maxOf(jabHeight, 14f) + 48f // Ruang tanda tangan pejabat
+
+            val namaPejabat = pejabat.nama.trim().uppercase()
             boldPaint.textSize = 9.5f
-            val label1Width = boldPaint.measureText(roleLabel1)
-            canvas.drawText(roleLabel1, 170f - (label1Width / 2f), rowStartY, boldPaint)
+            val nameWidth = boldPaint.measureText(namaPejabat)
+            canvas.drawText(namaPejabat, rightCenterX - (nameWidth / 2f), rightY, boldPaint)
+            canvas.drawLine(rightCenterX - (nameWidth / 2f), rightY + 2f, rightCenterX + (nameWidth / 2f), rightY + 2f, regularPaint)
+        }
 
-            var y1 = rowStartY + 14f
-            val jab1Height = drawCenteredMultiLineText(canvas, sig1.jabatan, regularPaint, 170f, y1, colWidth, lineSpacing = 11f)
-            y1 += maxOf(jab1Height, 14f) + 45f // Ruang tanda tangan
+        // ── 2. KOLOM KIRI: SAKSI-SAKSI : ──
+        val leftStartX = 54f
+        val leftMaxWidth = 235f
 
+        boldPaint.textSize = 9.5f
+        canvas.drawText("SAKSI-SAKSI :", leftStartX, startY, boldPaint)
+
+        var leftY = startY + 22f
+
+        saksiList.forEachIndexed { index, saksi ->
+            val numPrefix = "${index + 1}. "
+            val fullJabatan = "$numPrefix${saksi.jabatan},"
+
+            regularPaint.textSize = 9f
+            val jabHeight = drawLeftMultiLineTextWithIndent(
+                canvas = canvas,
+                text = fullJabatan,
+                paint = regularPaint,
+                startX = leftStartX,
+                indentX = leftStartX + 12f,
+                topY = leftY,
+                maxWidth = leftMaxWidth,
+                lineSpacing = 11.5f
+            )
+
+            leftY += maxOf(jabHeight, 14f) + 42f // Ruang tanda tangan saksi
+
+            val namaSaksi = saksi.nama.trim().uppercase()
             boldPaint.textSize = 9.5f
-            val name1Width = boldPaint.measureText(sig1.nama)
-            canvas.drawText(sig1.nama, 170f - (name1Width / 2f), y1, boldPaint)
-            canvas.drawLine(170f - (name1Width / 2f), y1 + 2f, 170f + (name1Width / 2f), y1 + 2f, regularPaint)
+            val nameWidth = boldPaint.measureText(namaSaksi)
+            val nameX = leftStartX + 12f
+            canvas.drawText(namaSaksi, nameX, leftY, boldPaint)
+            canvas.drawLine(nameX, leftY + 2f, nameX + nameWidth, leftY + 2f, regularPaint)
 
-            // 2. Gambar Saksi Kolom Kanan (X = 425f, jika ada)
-            var y2 = rowStartY
-            if (sig2 != null && roleLabel2 != null) {
-                boldPaint.textSize = 9.5f
-                val label2Width = boldPaint.measureText(roleLabel2)
-                canvas.drawText(roleLabel2, 425f - (label2Width / 2f), rowStartY, boldPaint)
-
-                y2 = rowStartY + 14f
-                val jab2Height = drawCenteredMultiLineText(canvas, sig2.jabatan, regularPaint, 425f, y2, colWidth, lineSpacing = 11f)
-                y2 += maxOf(jab2Height, 14f) + 45f // Ruang tanda tangan
-
-                boldPaint.textSize = 9.5f
-                val name2Width = boldPaint.measureText(sig2.nama)
-                canvas.drawText(sig2.nama, 425f - (name2Width / 2f), y2, boldPaint)
-                canvas.drawLine(425f - (name2Width / 2f), y2 + 2f, 425f + (name2Width / 2f), y2 + 2f, regularPaint)
-            }
-
-            // Pindah ke baris berikutnya dengan jarak aman
-            rowStartY = maxOf(y1, y2) + 35f
+            leftY += 26f // Jarak ke saksi berikutnya
         }
     }
 
@@ -359,6 +382,48 @@ object PdfExportManager {
         for (line in lines) {
             val lineWidth = paint.measureText(line)
             canvas.drawText(line, centerX - (lineWidth / 2f), y, paint)
+            y += lineSpacing
+        }
+        return (lines.size * lineSpacing)
+    }
+
+    private fun drawLeftMultiLineTextWithIndent(
+        canvas: Canvas,
+        text: String,
+        paint: Paint,
+        startX: Float,
+        indentX: Float,
+        topY: Float,
+        maxWidth: Float,
+        lineSpacing: Float = 11.5f
+    ): Float {
+        if (text.isBlank()) return 0f
+        val words = text.trim().split(Regex("\\s+"))
+        val lines = mutableListOf<String>()
+        var currentLine = StringBuilder()
+        var isFirstLine = true
+
+        for (word in words) {
+            val potentialLine = if (currentLine.isEmpty()) word else "${currentLine} $word"
+            val availableWidth = if (isFirstLine) maxWidth else (maxWidth - (indentX - startX))
+            if (paint.measureText(potentialLine) <= availableWidth) {
+                currentLine = StringBuilder(potentialLine)
+            } else {
+                if (currentLine.isNotEmpty()) {
+                    lines.add(currentLine.toString())
+                    isFirstLine = false
+                }
+                currentLine = StringBuilder(word)
+            }
+        }
+        if (currentLine.isNotEmpty()) {
+            lines.add(currentLine.toString())
+        }
+
+        var y = topY
+        lines.forEachIndexed { idx, line ->
+            val drawX = if (idx == 0) startX else indentX
+            canvas.drawText(line, drawX, y, paint)
             y += lineSpacing
         }
         return (lines.size * lineSpacing)

@@ -727,12 +727,11 @@ private fun PenandatanganDetailRow(
                     .background(GreenPrimary, RoundedCornerShape(9999.dp))
                     .padding(horizontal = 9.dp, vertical = 4.dp)
             ) {
-                val displayRole = if (p.role.startsWith("SAKSI_")) {
-                    "Saksi ${p.role.removePrefix("SAKSI_")}"
-                } else if (p.role.startsWith("SAKSI")) {
-                    "Saksi"
-                } else {
-                    "Saksi $number"
+                val displayRole = when {
+                    p.role == "PENANGGUNG_JAWAB" || p.role == "PEJABAT" -> "Pejabat BPKPAD"
+                    p.role.startsWith("SAKSI_") -> "Saksi ${p.role.removePrefix("SAKSI_")}"
+                    p.role.startsWith("SAKSI") -> "Saksi"
+                    else -> "Saksi $number"
                 }
                 Text(displayRole,
                     fontSize   = 10.sp,

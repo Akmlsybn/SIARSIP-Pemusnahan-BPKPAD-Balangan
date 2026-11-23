@@ -38,38 +38,64 @@ class GetBeritaAcaraUseCase @Inject constructor(
                 val safeSignatories = if (ba.signatories.isNotEmpty()) {
                     ba.signatories
                 } else {
-                    listOfNotNull(
-                        ba.saksi1.takeIf { it.isNotBlank() }?.let {
+                    val list = mutableListOf<com.bpkpad.siarsip.feature.arsip.domain.model.Penandatangan>()
+                    fun resolveJabatan(name: String, fallback: String): String {
+                        val l = name.lowercase()
+                        return when {
+                            l.contains("kamrani") -> "a.n Kepala Badan Pengelolaan Keuangan, Pendapatan dan Aset Daerah Kab. Balangan, Sekretaris"
+                            l.contains("yulia") -> "Sekretaris BPKPAD Balangan"
+                            l.contains("eva") || l.contains("meliani") -> "Inspektorat Kabupaten Balangan"
+                            l.contains("aulia") -> "Bagian Hukum Setda Balangan"
+                            l.contains("norol") || l.contains("gianto") -> "Kepala Sub Bagian Umum dan Kepegawaian Badan Pengelolaan Keuangan, Pendapatan dan Aset Daerah Kabupaten Balangan"
+                            else -> fallback
+                        }
+                    }
+
+                    val pjNama = ba.penanggungJawab.trim()
+                    if (pjNama.isNotBlank()) {
+                        val isPejabat = pjNama.lowercase().contains("kamrani") || pjNama.lowercase().contains("yulia")
+                        list.add(
+                            com.bpkpad.siarsip.feature.arsip.domain.model.Penandatangan(
+                                id = "sig-pj",
+                                beritaAcaraId = ba.id,
+                                nama = pjNama,
+                                jabatan = resolveJabatan(pjNama, if (isPejabat) "a.n Kepala BPKPAD Balangan, Sekretaris" else "Inspektorat Kabupaten Balangan"),
+                                role = if (isPejabat) "PENANGGUNG_JAWAB" else "SAKSI_1",
+                                urutan = if (isPejabat) 0 else 1
+                            )
+                        )
+                    }
+
+                    val s1Nama = ba.saksi1.trim()
+                    if (s1Nama.isNotBlank()) {
+                        val urutan = list.size + 1
+                        list.add(
                             com.bpkpad.siarsip.feature.arsip.domain.model.Penandatangan(
                                 id = "sig-1",
                                 beritaAcaraId = ba.id,
-                                nama = it,
-                                jabatan = "Saksi",
-                                role = "SAKSI_1",
-                                urutan = 1
+                                nama = s1Nama,
+                                jabatan = resolveJabatan(s1Nama, "Bagian Hukum Setda Balangan"),
+                                role = "SAKSI_$urutan",
+                                urutan = urutan
                             )
-                        },
-                        ba.penanggungJawab.takeIf { it.isNotBlank() }?.let {
+                        )
+                    }
+
+                    val s2Nama = ba.saksi2?.trim() ?: ""
+                    if (s2Nama.isNotBlank()) {
+                        val urutan = list.size + 1
+                        list.add(
                             com.bpkpad.siarsip.feature.arsip.domain.model.Penandatangan(
                                 id = "sig-2",
                                 beritaAcaraId = ba.id,
-                                nama = it,
-                                jabatan = "Saksi",
-                                role = "SAKSI_2",
-                                urutan = 2
+                                nama = s2Nama,
+                                jabatan = resolveJabatan(s2Nama, "Kepala Sub Bagian Umum dan Kepegawaian Badan Pengelolaan Keuangan, Pendapatan dan Aset Daerah Kabupaten Balangan"),
+                                role = "SAKSI_$urutan",
+                                urutan = urutan
                             )
-                        },
-                        ba.saksi2?.takeIf { it.isNotBlank() }?.let {
-                            com.bpkpad.siarsip.feature.arsip.domain.model.Penandatangan(
-                                id = "sig-3",
-                                beritaAcaraId = ba.id,
-                                nama = it,
-                                jabatan = "Saksi",
-                                role = "SAKSI_3",
-                                urutan = 3
-                            )
-                        }
-                    )
+                        )
+                    }
+                    list
                 }
 
                 BeritaAcaraItem(
