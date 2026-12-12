@@ -259,7 +259,7 @@ fun BuatBerkasUsulMusnahScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 14.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
@@ -267,11 +267,12 @@ fun BuatBerkasUsulMusnahScreen(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = TextBody,
-                            modifier = Modifier.weight(1f, fill = false)
+                            modifier = Modifier.weight(1f)
                         )
 
-                        if (pickerYear != "Semua" && availableList.isNotEmpty()) {
+                        if (availableList.isNotEmpty()) {
                             val isAllCurrentSelected = availableList.all { it.id in selectedIds }
+                            val scopeLabel = if (pickerYear == "Semua") "Halaman Ini" else "Tahun $pickerYear"
                             Surface(
                                 shape = RoundedCornerShape(8.dp),
                                 color = if (isAllCurrentSelected) GreenLight else Color(0xFFF1F8F5),
@@ -305,7 +306,7 @@ fun BuatBerkasUsulMusnahScreen(
                                         modifier = Modifier.size(15.dp)
                                     )
                                     Text(
-                                        text = if (isAllCurrentSelected) "Batal Pilih (Tahun $pickerYear)" else "Select All (Arsip Tahun $pickerYear)",
+                                        text = if (isAllCurrentSelected) "Batal Pilih ($scopeLabel)" else "Select All ($scopeLabel)",
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = GreenPrimary
