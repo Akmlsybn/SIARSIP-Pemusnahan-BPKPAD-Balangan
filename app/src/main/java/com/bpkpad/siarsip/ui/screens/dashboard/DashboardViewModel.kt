@@ -40,7 +40,7 @@ class DashboardViewModel @Inject constructor(
             _uiState.update {
                 it.copy(
                     userName = "Kasubbag Umum & Kearsipan",
-                    userRole = "Penilai & Pemantau Pemusnahan",
+                    userRole = "Pemantau Pemusnahan",
                     isKasubbag = true
                 )
             }

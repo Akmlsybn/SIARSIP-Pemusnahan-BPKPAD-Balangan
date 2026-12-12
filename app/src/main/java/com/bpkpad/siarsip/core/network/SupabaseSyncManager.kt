@@ -73,7 +73,7 @@ data class SupabaseBeritaAcaraDto(
 @Serializable
 data class SupabaseUpdateArchiveProposalDto(
     val status: String,
-    @SerialName("proposal_id") val proposalId: String? = null
+    @SerialName("proposal_id") val proposalId: String?
 )
 
 @Serializable

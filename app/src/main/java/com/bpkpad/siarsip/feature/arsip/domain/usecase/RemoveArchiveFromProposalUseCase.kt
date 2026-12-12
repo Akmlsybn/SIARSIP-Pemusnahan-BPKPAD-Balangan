@@ -13,8 +13,10 @@ class RemoveArchiveFromProposalUseCase @Inject constructor(
         return try {
             val proposal = repository.getProposalById(proposalId).first()
                 ?: return Result.failure(Exception("Proposal tidak ditemukan"))
-            
-            val archive = repository.getAllArchives().first().firstOrNull { it.id == archiveId }
+
+            // Cari langsung di arsip milik proposal atau query by ID (hindari getAllArchives yang dibatasi LIMIT 200)
+            val archive = proposal.archives.firstOrNull { it.id == archiveId }
+                ?: repository.getArchivesByIds(listOf(archiveId)).firstOrNull()
                 ?: return Result.failure(Exception("Arsip tidak ditemukan"))
 
             val auditLog = AuditLog(
