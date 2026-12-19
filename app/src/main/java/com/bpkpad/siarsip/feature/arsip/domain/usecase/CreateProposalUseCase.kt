@@ -1,6 +1,7 @@
 package com.bpkpad.siarsip.feature.arsip.domain.usecase
 
 import com.bpkpad.siarsip.core.utils.JraRules
+import com.bpkpad.siarsip.core.utils.PemusnahanInputRules
 import com.bpkpad.siarsip.feature.arsip.domain.model.AuditLog
 import com.bpkpad.siarsip.feature.arsip.domain.model.BerkasUsulMusnah
 import com.bpkpad.siarsip.feature.arsip.domain.repository.ArsipRepository
@@ -22,6 +23,9 @@ class CreateProposalUseCase @Inject constructor(
     ): Result<Unit> {
         return try {
             if (nomorBerkas.isBlank()) return Result.failure(Exception("Nomor berkas tidak boleh kosong"))
+            PemusnahanInputRules.validateProposalDate(tanggal)?.let {
+                return Result.failure(Exception(it))
+            }
             if (archiveIds.isEmpty()) return Result.failure(Exception("Harus memilih minimal 1 arsip"))
 
             // Validasi kepatuhan JRA (Defense in Depth): pastikan tidak ada arsip permanen atau belum cukup umur

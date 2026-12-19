@@ -83,8 +83,10 @@ fun BuatBerkasUsulMusnahScreen(
     val totalPages = if (totalCount == 0) 1 else (totalCount + pageSize - 1) / pageSize
     val selectedItems = selectedArchivesMap.values.toList()
 
-    val todayDate = remember {
-        java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.US).format(java.util.Date())
+    var tanggalUsul by remember {
+        mutableStateOf(
+            java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.US).format(java.util.Date())
+        )
     }
 
     val isLoading = saveState is ResultState.Loading
@@ -114,7 +116,7 @@ fun BuatBerkasUsulMusnahScreen(
                         Toast.makeText(context, "Pilih minimal 1 arsip", Toast.LENGTH_SHORT).show()
                     } else {
                         viewModel.createProposal(
-                            tanggal = todayDate,
+                            tanggal = tanggalUsul,
                             unitPengolah = "BPKPAD Balangan",
                             sumberModul = selectedModul,
                             perihal = com.bpkpad.siarsip.core.utils.PemusnahanInputRules.sanitize(perihal),
@@ -154,11 +156,15 @@ fun BuatBerkasUsulMusnahScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        FormField(
-                            label = "TANGGAL USUL",
-                            value = todayDate,
-                            onValueChange = {},
-                            readOnly = true,
+                        com.bpkpad.siarsip.ui.components.PemusnahanDatePickerField(
+                            value = tanggalUsul,
+                            onDateSelected = { tanggalUsul = it },
+                            topLabel = "TANGGAL USUL",
+                            placeholder = "Pilih tanggal usul",
+                            datePattern = "dd/MM/yyyy",
+                            locale = java.util.Locale.US,
+                            cornerRadius = 10.dp,
+                            maxDate = java.time.LocalDate.now(),
                             modifier = Modifier.weight(1f)
                         )
                         FormField(

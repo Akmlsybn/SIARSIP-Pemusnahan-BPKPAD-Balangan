@@ -1,5 +1,6 @@
 package com.bpkpad.siarsip.feature.arsip.domain.usecase
 
+import com.bpkpad.siarsip.core.utils.PemusnahanInputRules
 import com.bpkpad.siarsip.feature.arsip.domain.model.*
 import com.bpkpad.siarsip.feature.arsip.domain.repository.ArsipRepository
 import kotlinx.coroutines.flow.first
@@ -35,6 +36,10 @@ class CreateBeritaAcaraUseCase @Inject constructor(
  
             val proposal = repository.getProposalById(proposalId).first()
                 ?: return Result.failure(Exception("Proposal tidak ditemukan"))
+
+            PemusnahanInputRules.validateBeritaAcaraDate(tanggalEksekusi, proposal.tanggal)?.let {
+                return Result.failure(Exception(it))
+            }
  
             // Rule 5: Enforce State Machine (only APPROVED proposals can be DISPOSED)
             if (proposal.status != "APPROVED") {

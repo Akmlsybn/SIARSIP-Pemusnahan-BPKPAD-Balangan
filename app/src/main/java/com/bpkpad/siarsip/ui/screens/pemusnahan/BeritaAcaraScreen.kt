@@ -352,15 +352,26 @@ fun BeritaAcaraScreen(
                         colors = textFieldColors
                     )
 
-                    OutlinedTextField(
+                    val selectedProposalMinDate = remember(selectedProposal?.tanggal) {
+                        com.bpkpad.siarsip.core.utils.PemusnahanInputRules.parseFlexibleDate(selectedProposal?.tanggal)
+                    }
+                    LaunchedEffect(selectedProposalMinDate) {
+                        val currentExecDate = com.bpkpad.siarsip.core.utils.PemusnahanInputRules.parseFlexibleDate(tanggalEksekusi)
+                        if (selectedProposalMinDate != null && currentExecDate != null && currentExecDate.isBefore(selectedProposalMinDate)) {
+                            tanggalEksekusi = ""
+                        }
+                    }
+
+                    com.bpkpad.siarsip.ui.components.PemusnahanDatePickerField(
                         value = tanggalEksekusi,
-                        onValueChange = { tanggalEksekusi = it },
-                        label = { Text("Tanggal Eksekusi") },
-                        placeholder = { Text("Contoh: 28 Juni 2026") },
-                        singleLine = true,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = textFieldColors
+                        onDateSelected = { tanggalEksekusi = it },
+                        floatingLabel = "Tanggal Eksekusi",
+                        placeholder = "Pilih tanggal eksekusi",
+                        datePattern = "d MMMM yyyy",
+                        locale = java.util.Locale.forLanguageTag("id-ID"),
+                        minDate = selectedProposalMinDate,
+                        maxDate = java.time.LocalDate.now(),
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     OutlinedTextField(
