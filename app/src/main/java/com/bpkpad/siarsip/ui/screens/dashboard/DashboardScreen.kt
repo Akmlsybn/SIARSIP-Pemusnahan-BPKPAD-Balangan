@@ -108,7 +108,10 @@ fun DashboardScreen(
             ) {
                 GreetingCard(uiState)
                 QuickStatsGrid(uiState)
-                PemusnahanWorkflowSection(onNavigate)
+                PemusnahanWorkflowSection(
+                    isKasubbag = uiState.isKasubbag,
+                    onNavigate = onNavigate
+                )
                 Spacer(Modifier.height(8.dp))
             }
         }
@@ -275,7 +278,10 @@ private fun StatPill(
 }
 
 @Composable
-private fun PemusnahanWorkflowSection(onNavigate: (String) -> Unit) {
+private fun PemusnahanWorkflowSection(
+    isKasubbag: Boolean,
+    onNavigate: (String) -> Unit
+) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             text = "Menu Utama Pemusnahan Arsip",
@@ -293,14 +299,16 @@ private fun PemusnahanWorkflowSection(onNavigate: (String) -> Unit) {
             onClick = { onNavigate(DrawerRoutes.DAFTAR_ARSIP) }
         )
 
-        WorkflowActionCard(
-            title = "Buat Berkas Usul Musnah",
-            subtitle = "Pilih arsip riil berstatus Musnah lintas tahun & buat proposal BUM",
-            icon = Icons.Filled.AddCircle,
-            iconBg = AmberBg,
-            iconColor = AmberText,
-            onClick = { onNavigate(Screen.BuatBerkasUsulMusnah.route) }
-        )
+        if (!isKasubbag) {
+            WorkflowActionCard(
+                title = "Buat Berkas Usul Musnah",
+                subtitle = "Pilih arsip riil berstatus Musnah lintas tahun & buat proposal BUM",
+                icon = Icons.Filled.AddCircle,
+                iconBg = AmberBg,
+                iconColor = AmberText,
+                onClick = { onNavigate(Screen.BuatBerkasUsulMusnah.route) }
+            )
+        }
 
         WorkflowActionCard(
             title = "Daftar Berkas Usul Musnah (BUM)",
